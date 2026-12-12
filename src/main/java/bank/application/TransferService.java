@@ -63,8 +63,12 @@ public class TransferService {
         double commission = commissionPolicy.calculate(amount);
         double totalWithdrawal = amount + commission;
 
-        from.withdraw(totalWithdrawal);
-        to.deposit(amount);
+        synchronized (from) {
+            synchronized (to) {
+                from.withdraw(totalWithdrawal);
+                to.deposit(amount);
+            }
+        }
         if (transactionJournal != null || eventPublisher != null) {
             Transaction transaction = new Transaction(
                     nextTransactionId++,
