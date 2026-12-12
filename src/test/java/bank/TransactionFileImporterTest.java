@@ -59,4 +59,17 @@ class TransactionFileImporterTest {
 
         assertTrue(new TransactionFileImporter().load(path).isEmpty());
     }
+
+    @Test
+    void countsSuccessfulLines() throws IOException {
+        Path path = tempDir.resolve("count.csv");
+        Files.write(path, List.of(
+                "id;from;to;amount;status",
+                "1;1111111111;;100;SUCCESS",
+                "2;2222222222;;100;REJECTED",
+                "3;3333333333;;100;SUCCESS"
+        ));
+
+        assertEquals(2, new TransactionFileImporter().countSuccessful(path));
+    }
 }
