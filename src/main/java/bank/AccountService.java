@@ -3,9 +3,9 @@ package bank;
 import java.util.Optional;
 
 public class AccountService {
-    private final Repository<AccountNumber, BankAccount> accounts;
+    private final AccountRepository accounts;
 
-    public AccountService(Repository<AccountNumber, BankAccount> accounts) {
+    public AccountService(AccountRepository accounts) {
         this.accounts = accounts;
     }
 
@@ -14,10 +14,7 @@ public class AccountService {
     }
 
     public Optional<BankAccount> find(AccountNumber number) {
-        if (!accounts.existsById(number)) {
-            return Optional.empty();
-        }
-        return Optional.of(accounts.findById(number));
+        return accounts.findById(number);
     }
 
     public boolean close(AccountNumber number) {

@@ -18,7 +18,7 @@ class AccountServiceTest {
     @Test
     void accountServiceWorksWithoutTransferService() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        AccountService service = new AccountService(repository);
+        AccountService service = new AccountService(new RepositoryAccountAdapter(repository));
         DebitAccount account = new DebitAccount(number(1), "Alice", 1000);
 
         service.open(account);
@@ -33,7 +33,7 @@ class AccountServiceTest {
 
     @Test
     void findMissingAccountReturnsEmptyOptional() {
-        AccountService service = new AccountService(new InMemoryRepository<>());
+        AccountService service = new AccountService(new RepositoryAccountAdapter(new InMemoryRepository<>()));
 
         assertTrue(service.find(number(9)).isEmpty());
     }
@@ -41,7 +41,7 @@ class AccountServiceTest {
     @Test
     void reopeningSameIdReplacesAccount() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        AccountService service = new AccountService(repository);
+        AccountService service = new AccountService(new RepositoryAccountAdapter(repository));
         AccountNumber id = number(1);
         DebitAccount oldAccount = new DebitAccount(id, "Alice", 1000);
         DebitAccount newAccount = new DebitAccount(id, "Bob", 2000);

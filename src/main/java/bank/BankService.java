@@ -8,16 +8,25 @@ import java.util.OptionalDouble;
 import java.util.function.Predicate;
 
 public class BankService {
-    private final Repository<AccountNumber, BankAccount> accounts;
+    private final AccountRepository accounts;
     private final AccountService accountService;
     private final TransferApplicationService transferApplicationService;
     private final BlockedAccountRegistry blockedAccountRegistry;
 
     public BankService(Repository<AccountNumber, BankAccount> accounts, TransferService transferService) {
-        this(accounts, transferService, null);
+        this(new RepositoryAccountAdapter(accounts), transferService, null);
     }
 
     public BankService(Repository<AccountNumber, BankAccount> accounts, TransferService transferService,
+                       BlockedAccountRegistry blockedAccountRegistry) {
+        this(new RepositoryAccountAdapter(accounts), transferService, blockedAccountRegistry);
+    }
+
+    public BankService(AccountRepository accounts, TransferService transferService) {
+        this(accounts, transferService, null);
+    }
+
+    public BankService(AccountRepository accounts, TransferService transferService,
                        BlockedAccountRegistry blockedAccountRegistry) {
         this.accounts = accounts;
         this.accountService = new AccountService(accounts);
@@ -30,7 +39,7 @@ public class BankService {
     }
 
     public BankAccount findAccount(AccountNumber number) {
-        return accountService.find(number)
+        return accounts.findById(number)
                 .orElseThrow(() -> new EntityNotFoundException("Entity not found: " + number));
     }
 

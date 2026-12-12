@@ -20,7 +20,7 @@ class TransferApplicationServiceTest {
     void transfersBetweenAccountNumbers() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
         TransferApplicationService service = new TransferApplicationService(
-                repository, new TransferService(new NoCommission(), message -> {}));
+                new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount from = new DebitAccount(number(1), "Alice", 10_000);
         DebitAccount to = new DebitAccount(number(2), "Bob", 1_000);
         repository.save(from);
@@ -36,7 +36,7 @@ class TransferApplicationServiceTest {
     void transferRulesAreUnchanged() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
         TransferApplicationService service = new TransferApplicationService(
-                repository, new TransferService(new NoCommission(), message -> {}));
+                new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount from = new DebitAccount(number(1), "Alice", 1_000);
         DebitAccount to = new DebitAccount(number(2), "Bob", 1_000);
         repository.save(from);
@@ -51,5 +51,42 @@ class TransferApplicationServiceTest {
     void serviceIsNotResponsibleForReports() {
         Method[] methods = TransferApplicationService.class.getDeclaredMethods();
         assertFalse(Arrays.stream(methods).anyMatch(m -> Map.class.isAssignableFrom(m.getReturnType())));
+    }
+
+    @Test
+    void dependsOnAccountRepositoryAbstraction() {
+        Map<AccountNumber, BankAccount> data = new java.util.HashMap<>();
+        AccountRepository port = new AccountRepository() {
+            @Override
+            public java.util.Optional<BankAccount> findById(AccountNumber number) {
+                return java.util.Optional.ofNullable(data.get(number));
+            }
+
+            @Override
+            public void save(BankAccount account) {
+                data.put(account.getId(), account);
+            }
+
+            @Override
+            public boolean deleteById(AccountNumber number) {
+                return data.remove(number) != null;
+            }
+
+            @Override
+            public java.util.List<BankAccount> findAll() {
+                return new java.util.ArrayList<>(data.values());
+            }
+        };
+        TransferApplicationService service = new TransferApplicationService(
+                port, new TransferService(new NoCommission(), message -> {}));
+        DebitAccount from = new DebitAccount(number(1), "Alice", 1_000);
+        DebitAccount to = new DebitAccount(number(2), "Bob", 0);
+        port.save(from);
+        port.save(to);
+
+        service.transfer(number(1), number(2), 100);
+
+        assertEquals(900, from.getBalance(), 0.0001);
+        assertEquals(100, to.getBalance(), 0.0001);
     }
 }
