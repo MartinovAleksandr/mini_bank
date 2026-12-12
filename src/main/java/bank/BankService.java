@@ -9,7 +9,8 @@ import java.util.function.Predicate;
 
 public class BankService {
     private final Repository<AccountNumber, BankAccount> accounts;
-    private final TransferService transferService;
+    private final AccountService accountService;
+    private final TransferApplicationService transferApplicationService;
     private final BlockedAccountRegistry blockedAccountRegistry;
 
     public BankService(Repository<AccountNumber, BankAccount> accounts, TransferService transferService) {
@@ -19,26 +20,26 @@ public class BankService {
     public BankService(Repository<AccountNumber, BankAccount> accounts, TransferService transferService,
                        BlockedAccountRegistry blockedAccountRegistry) {
         this.accounts = accounts;
-        this.transferService = transferService;
+        this.accountService = new AccountService(accounts);
+        this.transferApplicationService = new TransferApplicationService(accounts, transferService);
         this.blockedAccountRegistry = blockedAccountRegistry;
     }
 
     public void openAccount(BankAccount account) {
-        accounts.save(account);
+        accountService.open(account);
     }
 
     public BankAccount findAccount(AccountNumber number) {
-        return accounts.findById(number);
+        return accountService.find(number)
+                .orElseThrow(() -> new EntityNotFoundException("Entity not found: " + number));
     }
 
     public boolean closeAccount(AccountNumber number) {
-        return accounts.deleteById(number);
+        return accountService.close(number);
     }
 
     public void transfer(AccountNumber fromNumber, AccountNumber toNumber, double amount) {
-        BankAccount from = accounts.findById(fromNumber);
-        BankAccount to = accounts.findById(toNumber);
-        transferService.transfer(from, to, amount);
+        transferApplicationService.transfer(fromNumber, toNumber, amount);
     }
 
     public List<BankAccount> findAccounts(Predicate<? super BankAccount> condition) {
