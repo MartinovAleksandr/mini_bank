@@ -1,5 +1,10 @@
 package bank;
 
+import bank.adapters.*;
+import bank.application.*;
+import bank.domain.*;
+import bank.ports.*;
+
 public class FakeNotificationService implements NotificationService {
     private String lastMessage;
     private int notificationCount;

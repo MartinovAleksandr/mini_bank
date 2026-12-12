@@ -1,9 +1,10 @@
 package org.example;
 
-import bank.AccountNumber;
-import bank.Transaction;
-import bank.TransactionStatus;
-import bank.TransactionType;
+import bank.adapters.*;
+import bank.application.*;
+import bank.domain.*;
+import bank.ports.*;
+
 
 public class TransactionDemo {
     public static void main(String[] args) {

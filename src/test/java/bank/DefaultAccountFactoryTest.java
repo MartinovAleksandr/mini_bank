@@ -1,5 +1,10 @@
 package bank;
 
+import bank.adapters.*;
+import bank.application.*;
+import bank.domain.*;
+import bank.ports.*;
+
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

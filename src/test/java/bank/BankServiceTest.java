@@ -1,5 +1,10 @@
 package bank;
 
+import bank.adapters.*;
+import bank.application.*;
+import bank.domain.*;
+import bank.ports.*;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.Comparator;
@@ -21,7 +26,7 @@ class BankServiceTest {
     @Test
     void openAccountAndFindAccount() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount account = new DebitAccount(number(1), "Alice", 1000);
 
         bankService.openAccount(account);
@@ -32,7 +37,7 @@ class BankServiceTest {
     @Test
     void openAccountWithSameIdReplacesByRepositoryContract() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         AccountNumber id = number(1);
         DebitAccount oldAccount = new DebitAccount(id, "Alice", 1000);
         DebitAccount newAccount = new DebitAccount(id, "Bob", 5000);
@@ -47,7 +52,7 @@ class BankServiceTest {
     @Test
     void closeAccountRemovesAccount() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         AccountNumber id = number(1);
         bankService.openAccount(new DebitAccount(id, "Alice", 1000));
 
@@ -59,7 +64,7 @@ class BankServiceTest {
     @Test
     void transferByAccountNumbers() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount from = new DebitAccount(number(1), "Alice", 10_000);
         DebitAccount to = new DebitAccount(number(2), "Bob", 1_000);
         bankService.openAccount(from);
@@ -74,7 +79,7 @@ class BankServiceTest {
     @Test
     void transferMissingSenderThrowsAndKeepsBalances() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount to = new DebitAccount(number(2), "Bob", 1_000);
         bankService.openAccount(to);
 
@@ -85,7 +90,7 @@ class BankServiceTest {
     @Test
     void transferMissingReceiverThrowsAndKeepsBalances() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount from = new DebitAccount(number(1), "Alice", 10_000);
         bankService.openAccount(from);
 
@@ -98,7 +103,7 @@ class BankServiceTest {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
         BlockedAccountRegistry registry = new BlockedAccountRegistry();
         registry.block(number(1));
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}, registry));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}, registry));
         DebitAccount from = new DebitAccount(number(1), "Alice", 10_000);
         DebitAccount to = new DebitAccount(number(2), "Bob", 1_000);
         bankService.openAccount(from);
@@ -112,7 +117,7 @@ class BankServiceTest {
     @Test
     void transferInsufficientFundsThrowsAndKeepsBalances() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount from = new DebitAccount(number(1), "Alice", 1_000);
         DebitAccount to = new DebitAccount(number(2), "Bob", 1_000);
         bankService.openAccount(from);
@@ -126,7 +131,7 @@ class BankServiceTest {
     @Test
     void sortedAccountsReturnsSortedCopyWithoutMutatingRepository() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         BankAccount a = new DebitAccount(number(3), "C", 300);
         BankAccount b = new CreditAccount(number(1), "A", 100, 0);
         BankAccount c = new DebitAccount(number(2), "B", 200);
@@ -152,7 +157,7 @@ class BankServiceTest {
     @Test
     void getAccountSummariesMapsAccounts() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         bankService.openAccount(new DebitAccount(number(1), "Alice", 100));
         bankService.openAccount(new CreditAccount(number(2), "Bob", 200, 0));
 
@@ -167,8 +172,8 @@ class BankServiceTest {
     @Test
     void numericStreamAggregations() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService empty = new BankService(new InMemoryRepository<>(), new TransferService(new NoCommission(), message -> {}));
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService empty = new BankService(new RepositoryAccountAdapter(new InMemoryRepository<>()), new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount a = new DebitAccount(number(1), "A", 100);
         DebitAccount b = new DebitAccount(number(2), "B", 300);
         bankService.openAccount(a);
@@ -185,7 +190,7 @@ class BankServiceTest {
     @Test
     void findFirstRichAccountOptional() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         bankService.openAccount(new DebitAccount(number(1), "A", 50_000));
         DebitAccount rich = new DebitAccount(number(2), "B", 150_000);
         bankService.openAccount(rich);
@@ -202,7 +207,7 @@ class BankServiceTest {
     void shortCircuitMatchMethods() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
         BlockedAccountRegistry registry = new BlockedAccountRegistry();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}, registry), registry);
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}, registry), registry);
         DebitAccount a = new DebitAccount(number(1), "A", 100);
         DebitAccount b = new DebitAccount(number(2), "B", 200);
         bankService.openAccount(a);
@@ -232,7 +237,7 @@ class BankServiceTest {
     @Test
     void sortedStreamMethodsDoNotMutateSource() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         BankAccount a = new DebitAccount(number(3), "Charlie", 300);
         BankAccount b = new CreditAccount(number(1), "Alice", 100, 0);
         BankAccount c = new DebitAccount(number(2), "Bob", 200);
@@ -251,7 +256,7 @@ class BankServiceTest {
     @Test
     void streamFilterMethodsReturnMatchingAccounts() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}));
         DebitAccount d1 = new DebitAccount(number(1), "Alice", 100_000);
         CreditAccount c1 = new CreditAccount(number(2), "Bob", 50_000, 0);
         DebitAccount d2 = new DebitAccount(number(3), "Alice", 10_000);
@@ -262,7 +267,7 @@ class BankServiceTest {
         assertEquals(List.of(d1), bankService.findRichAccounts(100_000));
         assertEquals(List.of(d1, d2), bankService.findDebitAccounts());
         assertEquals(List.of(d1, d2), bankService.findAccountsByOwner("Alice"));
-        assertTrue(new BankService(new InMemoryRepository<>(), new TransferService(new NoCommission(), message -> {}))
+        assertTrue(new BankService(new RepositoryAccountAdapter(new InMemoryRepository<>()), new TransferService(new NoCommission(), message -> {}))
                 .findRichAccounts(1).isEmpty());
     }
 
@@ -270,7 +275,7 @@ class BankServiceTest {
     void findAccountsSupportsPredicateComposition() {
         Repository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
         BlockedAccountRegistry blocked = new BlockedAccountRegistry();
-        BankService bankService = new BankService(repository, new TransferService(new NoCommission(), message -> {}, blocked));
+        BankService bankService = new BankService(new RepositoryAccountAdapter(repository), new TransferService(new NoCommission(), message -> {}, blocked));
         DebitAccount richDebit = new DebitAccount(number(1), "A", 150_000);
         DebitAccount blockedRichDebit = new DebitAccount(number(2), "B", 200_000);
         CreditAccount richCredit = new CreditAccount(number(3), "C", 120_000, 0);

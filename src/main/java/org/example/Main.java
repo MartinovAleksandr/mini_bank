@@ -1,17 +1,10 @@
 package org.example;
 
-import bank.AccountNumber;
-import bank.BankAccount;
-import bank.CommissionPolicy;
-import bank.ConsoleNotificationService;
-import bank.CreditAccount;
-import bank.DebitAccount;
-import bank.InsufficientFundsException;
-import bank.NoCommission;
-import bank.PercentCommission;
-import bank.SavingsAccount;
-import bank.TransferLimitExceededException;
-import bank.TransferService;
+import bank.adapters.*;
+import bank.application.*;
+import bank.domain.*;
+import bank.ports.*;
+
 
 import java.util.Scanner;
 
@@ -20,15 +13,15 @@ public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
-        System.out.println("=== НАСТРОЙКА БАНКА ===");
-        System.out.println("Выберите политику комиссии за перевод:");
-        System.out.println("1 - Без комиссии");
-        System.out.println("2 - Процентная комиссия");
+        System.out.println("=== РќРђРЎРўР РћР™РљРђ Р‘РђРќРљРђ ===");
+        System.out.println("Р’С‹Р±РµСЂРёС‚Рµ РїРѕР»РёС‚РёРєСѓ РєРѕРјРёСЃСЃРёРё Р·Р° РїРµСЂРµРІРѕРґ:");
+        System.out.println("1 - Р‘РµР· РєРѕРјРёСЃСЃРёРё");
+        System.out.println("2 - РџСЂРѕС†РµРЅС‚РЅР°СЏ РєРѕРјРёСЃСЃРёСЏ");
         int commType = readInt(scanner);
 
         CommissionPolicy policy;
         if (commType == 2) {
-            System.out.print("Введите процент комиссии (например, 1 для 1%): ");
+            System.out.print("Р’РІРµРґРёС‚Рµ РїСЂРѕС†РµРЅС‚ РєРѕРјРёСЃСЃРёРё (РЅР°РїСЂРёРјРµСЂ, 1 РґР»СЏ 1%): ");
             double percent = readDouble(scanner);
             policy = new PercentCommission(percent);
         } else {
@@ -36,105 +29,105 @@ public class Main {
         }
         TransferService transferService = new TransferService(policy, new ConsoleNotificationService());
 
-        System.out.println("\n=== СОЗДАНИЕ СЧЁТА ===");
-        AccountNumber number = readAccountNumber(scanner, "Введите номер счёта: ");
+        System.out.println("\n=== РЎРћР—Р”РђРќРР• РЎР§РЃРўРђ ===");
+        AccountNumber number = readAccountNumber(scanner, "Р’РІРµРґРёС‚Рµ РЅРѕРјРµСЂ СЃС‡С‘С‚Р°: ");
 
-        System.out.print("Введите владельца: ");
+        System.out.print("Р’РІРµРґРёС‚Рµ РІР»Р°РґРµР»СЊС†Р°: ");
         String owner = scanner.nextLine();
 
-        System.out.print("Начальный баланс: ");
+        System.out.print("РќР°С‡Р°Р»СЊРЅС‹Р№ Р±Р°Р»Р°РЅСЃ: ");
         double balance = readDouble(scanner);
 
-        System.out.println("Выберите тип счёта:");
-        System.out.println("1 - Дебетовый (DebitAccount)");
-        System.out.println("2 - Сберегательный (SavingsAccount)");
-        System.out.println("3 - Кредитный (CreditAccount)");
+        System.out.println("Р’С‹Р±РµСЂРёС‚Рµ С‚РёРї СЃС‡С‘С‚Р°:");
+        System.out.println("1 - Р”РµР±РµС‚РѕРІС‹Р№ (DebitAccount)");
+        System.out.println("2 - РЎР±РµСЂРµРіР°С‚РµР»СЊРЅС‹Р№ (SavingsAccount)");
+        System.out.println("3 - РљСЂРµРґРёС‚РЅС‹Р№ (CreditAccount)");
         int type = readInt(scanner);
 
         BankAccount account;
         if (type == 2) {
-            System.out.print("Введите минимальный остаток: ");
+            System.out.print("Р’РІРµРґРёС‚Рµ РјРёРЅРёРјР°Р»СЊРЅС‹Р№ РѕСЃС‚Р°С‚РѕРє: ");
             double minBalance = readDouble(scanner);
             account = new SavingsAccount(number, owner, balance, minBalance);
         } else if (type == 3) {
-            System.out.print("Введите кредитный лимит: ");
+            System.out.print("Р’РІРµРґРёС‚Рµ РєСЂРµРґРёС‚РЅС‹Р№ Р»РёРјРёС‚: ");
             double creditLimit = readDouble(scanner);
             account = new CreditAccount(number, owner, balance, creditLimit);
         } else {
             account = new DebitAccount(number, owner, balance);
         }
 
-        System.out.println("\nСчёт создан: " + account.getOwner()
-                + " | Баланс: " + account.getBalance());
+        System.out.println("\nРЎС‡С‘С‚ СЃРѕР·РґР°РЅ: " + account.getOwner()
+                + " | Р‘Р°Р»Р°РЅСЃ: " + account.getBalance());
 
         while (true) {
-            System.out.println("\n--- МЕНЮ ---");
-            System.out.println("1. Пополнить (deposit)");
-            System.out.println("2. Снять (withdraw)");
-            System.out.println("3. Показать баланс");
-            System.out.println("4. Сделать перевод (transfer)");
-            System.out.println("0. Выход");
-            System.out.print("Выбор: ");
+            System.out.println("\n--- РњР•РќР® ---");
+            System.out.println("1. РџРѕРїРѕР»РЅРёС‚СЊ (deposit)");
+            System.out.println("2. РЎРЅСЏС‚СЊ (withdraw)");
+            System.out.println("3. РџРѕРєР°Р·Р°С‚СЊ Р±Р°Р»Р°РЅСЃ");
+            System.out.println("4. РЎРґРµР»Р°С‚СЊ РїРµСЂРµРІРѕРґ (transfer)");
+            System.out.println("0. Р’С‹С…РѕРґ");
+            System.out.print("Р’С‹Р±РѕСЂ: ");
 
             int choice = readInt(scanner);
 
             if (choice == 1){
-                System.out.print("Сумма для пополнения: ");
+                System.out.print("РЎСѓРјРјР° РґР»СЏ РїРѕРїРѕР»РЅРµРЅРёСЏ: ");
                 double dep = readDouble(scanner);
                 try {
                     account.deposit(dep);
-                    System.out.println("Баланс после пополнения: " + account.getBalance());
+                    System.out.println("Р‘Р°Р»Р°РЅСЃ РїРѕСЃР»Рµ РїРѕРїРѕР»РЅРµРЅРёСЏ: " + account.getBalance());
                 } catch (IllegalArgumentException e) {
-                    System.out.println("Ошибка: " + e.getMessage());
+                    System.out.println("РћС€РёР±РєР°: " + e.getMessage());
                 }
             }
             else if (choice == 2){
-                System.out.print("Сумма для снятия: ");
+                System.out.print("РЎСѓРјРјР° РґР»СЏ СЃРЅСЏС‚РёСЏ: ");
                 double wd = readDouble(scanner);
                 try {
                     account.withdraw(wd);
-                    System.out.println("Успешно. Новый баланс: " + account.getBalance());
+                    System.out.println("РЈСЃРїРµС€РЅРѕ. РќРѕРІС‹Р№ Р±Р°Р»Р°РЅСЃ: " + account.getBalance());
                 } catch (IllegalArgumentException | InsufficientFundsException e) {
-                    System.out.println("Отказано: " + e.getMessage()
-                            + ". Баланс не изменился: " + account.getBalance());
+                    System.out.println("РћС‚РєР°Р·Р°РЅРѕ: " + e.getMessage()
+                            + ". Р‘Р°Р»Р°РЅСЃ РЅРµ РёР·РјРµРЅРёР»СЃСЏ: " + account.getBalance());
                 }
             }
             else if (choice == 3){
-                System.out.println("Текущий баланс: " + account.getBalance());
+                System.out.println("РўРµРєСѓС‰РёР№ Р±Р°Р»Р°РЅСЃ: " + account.getBalance());
             }
             else if (choice == 4){
-                System.out.println("--- Создание счёта получателя ---");
-                AccountNumber toNumber = readAccountNumber(scanner, "Введите номер счёта получателя: ");
+                System.out.println("--- РЎРѕР·РґР°РЅРёРµ СЃС‡С‘С‚Р° РїРѕР»СѓС‡Р°С‚РµР»СЏ ---");
+                AccountNumber toNumber = readAccountNumber(scanner, "Р’РІРµРґРёС‚Рµ РЅРѕРјРµСЂ СЃС‡С‘С‚Р° РїРѕР»СѓС‡Р°С‚РµР»СЏ: ");
                 if (toNumber.equals(account.getNumber())) {
-                    System.out.println("Ошибка: нельзя перевести на тот же самый счёт.");
+                    System.out.println("РћС€РёР±РєР°: РЅРµР»СЊР·СЏ РїРµСЂРµРІРµСЃС‚Рё РЅР° С‚РѕС‚ Р¶Рµ СЃР°РјС‹Р№ СЃС‡С‘С‚.");
                     continue;
                 }
 
-                System.out.print("Введите имя получателя: ");
+                System.out.print("Р’РІРµРґРёС‚Рµ РёРјСЏ РїРѕР»СѓС‡Р°С‚РµР»СЏ: ");
                 String toOwner = scanner.nextLine();
                 BankAccount toAccount = new DebitAccount(toNumber, toOwner, 0);
 
-                System.out.print("Сумма перевода: ");
+                System.out.print("РЎСѓРјРјР° РїРµСЂРµРІРѕРґР°: ");
                 double amount = readDouble(scanner);
 
                 try {
                     double balanceBeforeTransfer = account.getBalance();
                     transferService.transfer(account, toAccount, amount);
-                    System.out.println("Перевод успешно выполнен!");
-                    System.out.println("Списано со счёта (с учётом комиссии): " + (balanceBeforeTransfer - account.getBalance()));
-                    System.out.println("Ваш новый баланс: " + account.getBalance());
-                    System.out.println("Баланс получателя (" + toOwner + "): " + toAccount.getBalance());
+                    System.out.println("РџРµСЂРµРІРѕРґ СѓСЃРїРµС€РЅРѕ РІС‹РїРѕР»РЅРµРЅ!");
+                    System.out.println("РЎРїРёСЃР°РЅРѕ СЃРѕ СЃС‡С‘С‚Р° (СЃ СѓС‡С‘С‚РѕРј РєРѕРјРёСЃСЃРёРё): " + (balanceBeforeTransfer - account.getBalance()));
+                    System.out.println("Р’Р°С€ РЅРѕРІС‹Р№ Р±Р°Р»Р°РЅСЃ: " + account.getBalance());
+                    System.out.println("Р‘Р°Р»Р°РЅСЃ РїРѕР»СѓС‡Р°С‚РµР»СЏ (" + toOwner + "): " + toAccount.getBalance());
                 } catch (IllegalArgumentException | InsufficientFundsException
                          | TransferLimitExceededException e) {
-                    System.out.println("Перевод не удался: " + e.getMessage());
+                    System.out.println("РџРµСЂРµРІРѕРґ РЅРµ СѓРґР°Р»СЃСЏ: " + e.getMessage());
                 }
             }
             else if (choice == 0){
-                System.out.println("Выход...");
+                System.out.println("Р’С‹С…РѕРґ...");
                 return;
             }
             else{
-                System.out.println("Нет такого пункта.");
+                System.out.println("РќРµС‚ С‚Р°РєРѕРіРѕ РїСѓРЅРєС‚Р°.");
             }
         }
     }
@@ -145,7 +138,7 @@ public class Main {
             try {
                 return new AccountNumber(scanner.nextLine().trim());
             } catch (IllegalArgumentException e) {
-                System.out.println("Ошибка: номер счёта должен состоять из 10 цифр.");
+                System.out.println("РћС€РёР±РєР°: РЅРѕРјРµСЂ СЃС‡С‘С‚Р° РґРѕР»Р¶РµРЅ СЃРѕСЃС‚РѕСЏС‚СЊ РёР· 10 С†РёС„СЂ.");
             }
         }
     }
@@ -155,7 +148,7 @@ public class Main {
             try {
                 return Double.parseDouble(scanner.nextLine().trim().replace(',', '.'));
             } catch (NumberFormatException e) {
-                System.out.print("Введите число: ");
+                System.out.print("Р’РІРµРґРёС‚Рµ С‡РёСЃР»Рѕ: ");
             }
         }
     }
@@ -165,7 +158,7 @@ public class Main {
             try {
                 return Integer.parseInt(scanner.nextLine().trim());
             } catch (NumberFormatException e) {
-                System.out.print("Введите целое число: ");
+                System.out.print("Р’РІРµРґРёС‚Рµ С†РµР»РѕРµ С‡РёСЃР»Рѕ: ");
             }
         }
     }

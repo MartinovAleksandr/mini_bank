@@ -1,12 +1,10 @@
 package org.example;
 
-import bank.AccountNumber;
-import bank.BankAccount;
-import bank.ConsoleNotificationService;
-import bank.DebitAccount;
-import bank.InsufficientFundsException;
-import bank.NoCommission;
-import bank.TransferService;
+import bank.adapters.*;
+import bank.application.*;
+import bank.domain.*;
+import bank.ports.*;
+
 
 public class TransferDemo {
     public static void main(String[] args) {
