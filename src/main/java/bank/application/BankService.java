@@ -1,5 +1,7 @@
 package bank.application;
 
+import bank.annotations.Audited;
+import bank.annotations.RequiresRole;
 import bank.domain.*;
 import bank.ports.*;
 
@@ -10,6 +12,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.Predicate;
 
+@Audited
 public class BankService {
     private final AccountRepository accounts;
     private final AccountService accountService;
@@ -37,6 +40,7 @@ public class BankService {
                 .orElseThrow(() -> new EntityNotFoundException("Entity not found: " + number));
     }
 
+    @RequiresRole("ADMIN")
     public boolean closeAccount(AccountNumber number) {
         return accountService.close(number);
     }
