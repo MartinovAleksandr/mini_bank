@@ -8,27 +8,37 @@ public class TransferService {
     private final NotificationService notificationService;
     private final BlockedAccountRegistry blockedAccountRegistry;
     private final TransactionJournal transactionJournal;
+    private final TransferEventPublisher eventPublisher;
     private long nextTransactionId = 1;
 
     public TransferService(CommissionPolicy commissionPolicy,
                            NotificationService notificationService) {
-        this(commissionPolicy, notificationService, null, null);
+        this(commissionPolicy, notificationService, null, null, null);
     }
 
     public TransferService(CommissionPolicy commissionPolicy,
                            NotificationService notificationService,
                            BlockedAccountRegistry blockedAccountRegistry) {
-        this(commissionPolicy, notificationService, blockedAccountRegistry, null);
+        this(commissionPolicy, notificationService, blockedAccountRegistry, null, null);
     }
 
     public TransferService(CommissionPolicy commissionPolicy,
                            NotificationService notificationService,
                            BlockedAccountRegistry blockedAccountRegistry,
                            TransactionJournal transactionJournal) {
+        this(commissionPolicy, notificationService, blockedAccountRegistry, transactionJournal, null);
+    }
+
+    public TransferService(CommissionPolicy commissionPolicy,
+                           NotificationService notificationService,
+                           BlockedAccountRegistry blockedAccountRegistry,
+                           TransactionJournal transactionJournal,
+                           TransferEventPublisher eventPublisher) {
         this.commissionPolicy = commissionPolicy;
         this.notificationService = notificationService;
         this.blockedAccountRegistry = blockedAccountRegistry;
         this.transactionJournal = transactionJournal;
+        this.eventPublisher = eventPublisher;
     }
 
     public void transfer(BankAccount from, BankAccount to, double amount) {
@@ -50,13 +60,19 @@ public class TransferService {
 
         from.withdraw(totalWithdrawal);
         to.deposit(amount);
-        if (transactionJournal != null) {
-            transactionJournal.add(new Transaction(
+        if (transactionJournal != null || eventPublisher != null) {
+            Transaction transaction = new Transaction(
                     nextTransactionId++,
                     TransactionType.TRANSFER,
                     from.getNumber(),
                     amount,
-                    TransactionStatus.SUCCESS));
+                    TransactionStatus.SUCCESS);
+            if (transactionJournal != null) {
+                transactionJournal.add(transaction);
+            }
+            if (eventPublisher != null) {
+                eventPublisher.publish(transaction);
+            }
         }
         notificationService.notify("Transfer " + amount + " completed");
     }
