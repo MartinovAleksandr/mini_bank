@@ -1,5 +1,7 @@
 package bank.application;
 
+import java.util.Locale;
+
 public class StatisticsMonitor implements Runnable {
     private final BankStatistics statistics;
     private final long intervalMillis;
@@ -20,7 +22,7 @@ public class StatisticsMonitor implements Runnable {
         long elapsedNanos = Math.max(1, System.nanoTime() - startNanos);
         double seconds = elapsedNanos / 1_000_000_000.0;
         double operationsPerSecond = statistics.totalAttempts() / seconds;
-        return String.format("[STATISTICS] success=%d failed=%d operations/sec ~= %.2f",
+        return String.format(Locale.ROOT, "[STATISTICS] success=%d failed=%d operations/sec ~= %.2f",
                 statistics.successfulTransfers(),
                 statistics.failedTransfers(),
                 operationsPerSecond);
