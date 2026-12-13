@@ -63,10 +63,17 @@ public class TransferService {
         double commission = commissionPolicy.calculate(amount);
         double totalWithdrawal = amount + commission;
 
-        synchronized (from) {
+        if (from.getNumber().value().compareTo(to.getNumber().value()) < 0) {
+            synchronized (from) {
+                synchronized (to) {
+                    moveMoney(from, to, totalWithdrawal, amount);
+                }
+            }
+        } else {
             synchronized (to) {
-                from.withdraw(totalWithdrawal);
-                to.deposit(amount);
+                synchronized (from) {
+                    moveMoney(from, to, totalWithdrawal, amount);
+                }
             }
         }
         if (transactionJournal != null || eventPublisher != null) {
@@ -84,5 +91,10 @@ public class TransferService {
             }
         }
         notificationService.notify("Transfer " + amount + " completed");
+    }
+
+    private static void moveMoney(BankAccount from, BankAccount to, double totalWithdrawal, double amount) {
+        from.withdraw(totalWithdrawal);
+        to.deposit(amount);
     }
 }

@@ -12,11 +12,30 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class TransferConcurrencyTest {
 
     private static AccountNumber number(int value) {
         return new AccountNumber(String.format("%010d", value));
+    }
+
+    @Test
+    void oppositeTransfersCompleteWithoutDeadlock() throws InterruptedException {
+        BankAccount first = new DebitAccount(number(1), "Alice", 100_000);
+        BankAccount second = new DebitAccount(number(2), "Bob", 100_000);
+        TransferService transfers = new TransferService(new NoCommission(), message -> {});
+        Thread firstToSecond = worker(() -> repeat(transfers, first, second, 3_000));
+        Thread secondToFirst = worker(() -> repeat(transfers, second, first, 3_000));
+
+        firstToSecond.start();
+        secondToFirst.start();
+        firstToSecond.join(10_000);
+        secondToFirst.join(10_000);
+
+        assertFalse(firstToSecond.isAlive());
+        assertFalse(secondToFirst.isAlive());
+        assertEquals(200_000, BankInvariant.totalBalance(List.of(first, second)), 0.0001);
     }
 
     @Test
@@ -30,8 +49,9 @@ class TransferConcurrencyTest {
 
         List<Thread> workers = new ArrayList<>();
         workers.add(worker(() -> repeat(transfers, first, second, 2_000)));
+        workers.add(worker(() -> repeat(transfers, first, second, 2_000)));
         workers.add(worker(() -> repeat(transfers, second, third, 2_000)));
-        workers.add(worker(() -> repeat(transfers, third, first, 2_000)));
+        workers.add(worker(() -> repeat(transfers, first, third, 2_000)));
         startAndJoin(workers);
 
         assertEquals(initialTotal, BankInvariant.totalBalance(accounts), 0.0001);
