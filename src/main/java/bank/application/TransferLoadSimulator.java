@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -50,10 +52,17 @@ public class TransferLoadSimulator {
         double initialTotal = BankInvariant.totalBalance(repository.findAll());
 
         ExecutorService executor = createExecutor(mode);
+        ScheduledExecutorService monitorExecutor = Executors.newSingleThreadScheduledExecutor(named("monitor-"));
+        TransferProcessingStats stats = new TransferProcessingStats();
+        ScheduledFuture<?> monitorTask = null;
         try {
             TransferDispatcher dispatcher = new TransferDispatcher(executor,
                     new TransferApplicationService(new RepositoryAccountAdapter(repository),
-                            new TransferService(new NoCommission(), message -> {})), ioDelayMillis);
+                            new TransferService(new NoCommission(), message -> {})), ioDelayMillis, stats);
+            monitorTask = monitorExecutor.scheduleAtFixedRate(
+                    new ScheduledBankMonitor(repository.findAll(), initialTotal, stats),
+                    0, 1, TimeUnit.SECONDS);
+
             List<TransferRequest> requests = TransferRequestFactory.mixedBatch(numbers, requestCount, seed);
             List<Future<TransferResult>> futures = new ArrayList<>(requestCount);
             long started = System.nanoTime();
@@ -83,6 +92,11 @@ public class TransferLoadSimulator {
                     finalTotal,
                     BankInvariant.isPreserved(initialTotal, repository.findAll()));
         } finally {
+            if (monitorTask != null) {
+                monitorTask.cancel(false);
+            }
+            monitorExecutor.shutdown();
+            monitorExecutor.awaitTermination(5, TimeUnit.SECONDS);
             executor.shutdownNow();
         }
     }
