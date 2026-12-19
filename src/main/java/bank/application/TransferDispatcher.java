@@ -53,7 +53,7 @@ public class TransferDispatcher {
 
     private TransferResult execute(TransferRequest request) {
         workerThreadNames.add(Thread.currentThread().getName());
-        simulateIoDelay();
+        simulateIoDelay(request);
         try {
             transfers.transfer(request.from(), request.to(), request.amount());
             return new TransferResult(request.id(), TransferResultCategory.SUCCESS, "Transfer completed");
@@ -68,12 +68,13 @@ public class TransferDispatcher {
         }
     }
 
-    private void simulateIoDelay() {
-        if (ioDelayMillis <= 0) {
+    private void simulateIoDelay(TransferRequest request) {
+        long delay = Math.max(ioDelayMillis, request.processingDelayMillis());
+        if (delay <= 0) {
             return;
         }
         try {
-            Thread.sleep(ioDelayMillis);
+            Thread.sleep(delay);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new RuntimeException("Interrupted during simulated IO", interrupted);

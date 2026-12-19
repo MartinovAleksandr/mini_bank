@@ -9,15 +9,11 @@ import bank.domain.BankInvariant;
 import bank.domain.DebitAccount;
 import bank.domain.NoCommission;
 import bank.adapters.InMemoryRepository;
-import bank.ports.Repository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,6 +55,49 @@ class TransferDispatcherTest {
             assertTrue(dispatcher.workerThreadNames().stream().allMatch(name -> name.startsWith("pool-")));
             assertFalse(dispatcher.workerThreadNames().isEmpty());
             assertEquals(initialTotal, BankInvariant.totalBalance(repository.findAll()), 0.0001);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void returnsResultWhenTaskThrows() throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            TransferApplicationService failing = new TransferApplicationService(new bank.ports.AccountRepository() {
+                public java.util.Optional<BankAccount> findById(AccountNumber n) { throw new RuntimeException("boom"); }
+                public java.util.List<BankAccount> findAll() { return List.of(); }
+                public void save(BankAccount a) { }
+                public boolean deleteById(AccountNumber n) { return false; }
+            }, new TransferService(new NoCommission(), message -> {}));
+            TransferDispatcher dispatcher = new TransferDispatcher(executor, failing, 0);
+            TransferRequest request = new TransferRequest(1, number(1), number(2), 10);
+            Future<TransferResult> future = dispatcher.submit(request);
+            TransferResult result = future.get(5, TimeUnit.SECONDS);
+            assertEquals(TransferResultCategory.TECHNICAL_ERROR, result.category());
+            assertTrue(result.message().contains("boom"));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void timeoutProducesTechnicalErrorResult() throws Exception {
+        InMemoryRepository<AccountNumber, BankAccount> repository = new InMemoryRepository<>();
+        repository.save(new DebitAccount(number(1), "A", 1000));
+        repository.save(new DebitAccount(number(2), "B", 1000));
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            TransferDispatcher dispatcher = new TransferDispatcher(executor,
+                    new TransferApplicationService(new RepositoryAccountAdapter(repository),
+                            new TransferService(new NoCommission(), message -> {})), 0);
+            TransferRequest slow = new TransferRequest(99, number(1), number(2), 10, 500);
+            List<TransferRequest> requests = List.of(slow);
+            List<Future<TransferResult>> futures = List.of(dispatcher.submit(slow));
+            List<TransferResult> results = TransferResultCollector.collect(requests, futures, 0);
+            assertEquals(1, results.size());
+            assertEquals(TransferResultCategory.TECHNICAL_ERROR, results.get(0).category());
+            assertTrue(results.get(0).message().contains("Timeout"));
         } finally {
             executor.shutdownNow();
         }
