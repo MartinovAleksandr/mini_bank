@@ -1,11 +1,11 @@
 package org.example;
 
-import bank.application.ExecutionMode;
-import bank.application.LoadRunResult;
-import bank.application.TransferLoadSimulator;
-import bank.application.TransferResultCategory;
+import bank.application.*;
 
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class ThreadPoolBankApplication {
     private static final int ACCOUNTS = 5;
@@ -16,11 +16,12 @@ public class ThreadPoolBankApplication {
 
     public static void main(String[] args) throws Exception {
         String arg = args.length == 0 ? "all" : args[0];
-        if ("all".equalsIgnoreCase(arg)) {
-            runAll();
-            return;
+        switch (arg.toLowerCase(Locale.ROOT)) {
+            case "all" -> runAll();
+            case "overload" -> runOverload();
+            case "virtual" -> runVirtualExperiment();
+            default -> runOne(ExecutionMode.from(arg));
         }
-        runOne(ExecutionMode.from(arg));
     }
 
     private static void runAll() throws Exception {
@@ -28,6 +29,9 @@ public class ThreadPoolBankApplication {
             runOne(mode);
             System.out.println();
         }
+        runOverload();
+        System.out.println();
+        runVirtualExperiment();
     }
 
     private static void runOne(ExecutionMode mode) throws InterruptedException {
@@ -35,6 +39,22 @@ public class ThreadPoolBankApplication {
                 ACCOUNTS, INITIAL_BALANCE, REQUESTS, SEED, IO_DELAY_MILLIS);
         LoadRunResult result = simulator.run(mode);
         print(result);
+    }
+
+    private static void runOverload() throws Exception {
+        System.out.println("=== OVERLOAD (bounded ThreadPoolExecutor, AbortPolicy) ===");
+        OverloadLoadSimulator simulator = new OverloadLoadSimulator(ACCOUNTS, INITIAL_BALANCE, REQUESTS, SEED, 10);
+        LoadRunResult result = simulator.run();
+        print(result);
+        System.out.println("Note: OVERLOAD_REJECTED means executor queue/capacity saturation, not a banking rule.");
+    }
+
+    private static void runVirtualExperiment() throws Exception {
+        VirtualThreadExperiment.Result result = new VirtualThreadExperiment().compare(200, 50);
+        System.out.println("=== VIRTUAL THREAD EXPERIMENT ===");
+        System.out.println("Tasks: " + result.taskCount() + ", blocking delay ms: " + result.delayMillis());
+        System.out.println("fixedThreadPool(20): " + result.fixedMillis() + " ms");
+        System.out.println("virtualThreadPerTask: " + result.virtualMillis() + " ms");
     }
 
     private static void print(LoadRunResult result) {
