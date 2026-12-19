@@ -13,19 +13,25 @@ public final class TransferResultCollector {
     private TransferResultCollector() {
     }
 
-    public static List<TransferResult> collect(List<Future<TransferResult>> futures, long timeoutSeconds)
-            throws InterruptedException {
+    public static List<TransferResult> collect(List<TransferRequest> requests,
+                                               List<Future<TransferResult>> futures,
+                                               long timeoutSeconds) throws InterruptedException {
+        if (requests.size() != futures.size()) {
+            throw new IllegalArgumentException("Requests and futures size must match");
+        }
         List<TransferResult> results = new ArrayList<>(futures.size());
-        for (Future<TransferResult> future : futures) {
+        for (int i = 0; i < futures.size(); i++) {
+            long requestId = requests.get(i).id();
+            Future<TransferResult> future = futures.get(i);
             try {
                 results.add(future.get(timeoutSeconds, TimeUnit.SECONDS));
             } catch (TimeoutException timeout) {
                 future.cancel(true);
-                results.add(new TransferResult(-1L, TransferResultCategory.TECHNICAL_ERROR,
+                results.add(new TransferResult(requestId, TransferResultCategory.TECHNICAL_ERROR,
                         "Timeout after " + timeoutSeconds + "s"));
             } catch (ExecutionException execution) {
                 Throwable cause = execution.getCause() == null ? execution : execution.getCause();
-                results.add(new TransferResult(-1L, TransferResultCategory.TECHNICAL_ERROR,
+                results.add(new TransferResult(requestId, TransferResultCategory.TECHNICAL_ERROR,
                         cause.getClass().getSimpleName() + ": " + cause.getMessage()));
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();

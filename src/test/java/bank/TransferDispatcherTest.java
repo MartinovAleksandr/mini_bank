@@ -42,7 +42,7 @@ class TransferDispatcherTest {
         try {
             TransferDispatcher dispatcher = new TransferDispatcher(executor,
                     new TransferApplicationService(new RepositoryAccountAdapter(repository),
-                            new TransferService(new NoCommission(), message -> {})), 10);
+                            new TransferService(new NoCommission(), message -> {})), 0);
             List<TransferRequest> requests = TransferRequestFactory.mixedBatch(numbers, 1_000, 42L);
             List<Future<TransferResult>> futures = new ArrayList<>();
             for (TransferRequest request : requests) {
@@ -51,7 +51,7 @@ class TransferDispatcherTest {
             executor.shutdown();
             assertTrue(executor.awaitTermination(30, TimeUnit.SECONDS));
 
-            List<TransferResult> results = TransferResultCollector.collect(futures, 5);
+            List<TransferResult> results = TransferResultCollector.collect(requests, futures, 5);
             assertEquals(1_000, dispatcher.received());
             assertEquals(1_000, dispatcher.submitted());
             assertEquals(1_000, results.size());

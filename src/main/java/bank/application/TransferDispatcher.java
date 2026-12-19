@@ -21,16 +21,16 @@ public class TransferDispatcher {
     private final AtomicInteger submitted = new AtomicInteger();
     private final AtomicInteger overloadRejected = new AtomicInteger();
     private final Set<String> workerThreadNames = Collections.synchronizedSet(new LinkedHashSet<>());
-    private final int recordThreadNames;
+    private final long ioDelayMillis;
 
     public TransferDispatcher(ExecutorService executor, TransferApplicationService transfers) {
-        this(executor, transfers, 10);
+        this(executor, transfers, 0);
     }
 
-    public TransferDispatcher(ExecutorService executor, TransferApplicationService transfers, int recordThreadNames) {
+    public TransferDispatcher(ExecutorService executor, TransferApplicationService transfers, long ioDelayMillis) {
         this.executor = executor;
         this.transfers = transfers;
-        this.recordThreadNames = recordThreadNames;
+        this.ioDelayMillis = ioDelayMillis;
     }
 
     public Future<TransferResult> submit(TransferRequest request) {
@@ -50,7 +50,8 @@ public class TransferDispatcher {
     }
 
     private TransferResult execute(TransferRequest request) {
-        recordWorkerThread();
+        workerThreadNames.add(Thread.currentThread().getName());
+        simulateIoDelay();
         try {
             transfers.transfer(request.from(), request.to(), request.amount());
             return new TransferResult(request.id(), TransferResultCategory.SUCCESS, "Transfer completed");
@@ -63,9 +64,15 @@ public class TransferDispatcher {
         }
     }
 
-    private void recordWorkerThread() {
-        if (workerThreadNames.size() < recordThreadNames) {
-            workerThreadNames.add(Thread.currentThread().getName());
+    private void simulateIoDelay() {
+        if (ioDelayMillis <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(ioDelayMillis);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Interrupted during simulated IO", interrupted);
         }
     }
 
