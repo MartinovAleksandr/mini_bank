@@ -1,10 +1,8 @@
 package bank;
 
-import bank.adapters.*;
-import bank.application.*;
-import bank.domain.*;
-import bank.ports.*;
-
+import bank.application.TransferQueue;
+import bank.application.TransferRequest;
+import bank.domain.AccountNumber;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,9 +20,9 @@ class TransferQueueTest {
     @Test
     void nextReturnsRequestsInFifoOrder() {
         TransferQueue queue = new TransferQueue();
-        TransferRequest a = new TransferRequest(number(1), number(2), 100);
-        TransferRequest b = new TransferRequest(number(2), number(3), 200);
-        TransferRequest c = new TransferRequest(number(3), number(4), 300);
+        TransferRequest a = new TransferRequest(1, number(1), number(2), 100);
+        TransferRequest b = new TransferRequest(2, number(2), number(3), 200);
+        TransferRequest c = new TransferRequest(3, number(3), number(4), 300);
 
         queue.add(a);
         queue.add(b);
@@ -38,7 +36,7 @@ class TransferQueueTest {
     @Test
     void peekDoesNotRemoveElement() {
         TransferQueue queue = new TransferQueue();
-        TransferRequest request = new TransferRequest(number(1), number(2), 100);
+        TransferRequest request = new TransferRequest(1, number(1), number(2), 100);
         queue.add(request);
 
         assertSame(request, queue.peek());
@@ -58,8 +56,8 @@ class TransferQueueTest {
     @Test
     void sizeDecreasesAfterNext() {
         TransferQueue queue = new TransferQueue();
-        queue.add(new TransferRequest(number(1), number(2), 100));
-        queue.add(new TransferRequest(number(2), number(3), 200));
+        queue.add(new TransferRequest(1, number(1), number(2), 100));
+        queue.add(new TransferRequest(2, number(2), number(3), 200));
 
         queue.next();
 

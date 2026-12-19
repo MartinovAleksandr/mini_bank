@@ -1,7 +1,6 @@
 package bank.application;
 
-import bank.domain.*;
-import bank.ports.*;
+import bank.domain.AccountNumber;
 
-public record TransferRequest(AccountNumber from, AccountNumber to, double amount) {
+public record TransferRequest(long id, AccountNumber from, AccountNumber to, double amount) {
 }
